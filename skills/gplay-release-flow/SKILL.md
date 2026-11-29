@@ -72,8 +72,9 @@ to a stderr `NOTE` and the upload proceeds. `--dry-run` reports the result;
 `--mapping` passes unchecked. Same guard on every artifact upload.
 
 Name release-notes files in BCP 47 (`en-US.txt`): an underscore form
-(`en_US.txt`) is refused before the Edit opens, every offending file in one
-error.
+(`en_US.txt`) is refused with exit `2` before auth and before the Edit opens,
+every offending file in one error (gplay 2.6.2+; older builds answered `10`
+when no Account was resolved).
 
 ## Promote a build up the ladder (no re-upload)
 
