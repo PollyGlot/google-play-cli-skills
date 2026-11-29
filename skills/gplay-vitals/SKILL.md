@@ -24,7 +24,7 @@ One preset per vital, 28-day DAILY window by default:
 ```bash
 gplay vitals crashes           # crash rate (on the pinned package)
 gplay vitals anr               # ANR rate
-gplay vitals slowstart         # slow cold-start rate
+gplay vitals slowstart         # slow start rate, one row per startType
 gplay vitals slowrendering     # janky-frames rate
 gplay vitals excessivewakeup   # excessive wakeup rate
 gplay vitals lmk               # low-memory-kill rate
@@ -43,6 +43,12 @@ gplay vitals crashes --user-cohort OS_BETA                 # OS_PUBLIC, APP_TEST
 every other set is DAILY. `--user-cohort` picks the user view; the sets that
 accept each value are listed in `gplay vitals query --help`, any other
 combination exits `2` offline.
+
+Each preset prints one metric, the raw per-interval API value (never rounded
+or averaged by gplay), so the Play Console, which may show a rolling
+user-weighted average, can show another figure. `gplay vitals <preset> --help`
+names the metric printed, lists the set's other metrics and gives the
+`vitals query` line that prints them side by side.
 
 `--version-code` takes the codes `gplay vitals releases` lists (the tracks and
 serving releases the Reporting service knows), `[experimental]`.
@@ -63,10 +69,17 @@ embedded schema (an unknown name lists the valid set). Two memory sets have no
 preset and are `query`-only, DAILY only: `anonrssandswapmemoryusage` and
 `bitmapmemoryusage`.
 
+Some sets require a dimension: `startType` for `slowstartrate`, `reportType`
+for the error-count set behind `vitals errors counts`. gplay always sends it
+(`vitals query` adds it when `--dimensions` leaves it out), so `vitals
+slowstart`, `vitals query slowstartrate` and `vitals errors counts` return one
+row per start type or report type, with a `STARTTYPE` / `REPORTTYPE` column
+(gplay 2.6.2+; older builds omitted it, so these calls could not succeed).
+
 ## `vitals errors`: reports, issues, counts
 
 ```bash
-gplay vitals errors counts      # error report counts over a window
+gplay vitals errors counts      # error report counts over a window, one row per reportType
 gplay vitals errors issues      # clustered issues, crashes/ANRs grouped by cause
 gplay vitals errors reports     # individual error reports (the stack traces)
 gplay vitals errors issues --since 6h --sample-reports 1 --output json   # hourly window, one sample report per issue
