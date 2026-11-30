@@ -1,13 +1,15 @@
 # Dependabot keeps the SHA-pinned GitHub Actions from rotting: every workflow
 # action is pinned to a full commit SHA (with a trailing version comment) so a
 # hijacked or force-moved tag cannot compromise CI. Dependabot proposes updates
-# (new SHA + refreshed comment) on a weekly cadence.
+# (new SHA + refreshed comment) on the 1st and 15th of each month.
 version: 2
 updates:
   - package-ecosystem: github-actions
     directory: "/"
     schedule:
-      interval: weekly
+      interval: cron
+      cronjob: "0 5 1,15 * *"
+      timezone: Europe/Paris
     # Wait a week before proposing a freshly published release: a hijacked or
     # broken action version is usually yanked within days, before the pin moves
     # to it. Security updates are not delayed by a cooldown.
