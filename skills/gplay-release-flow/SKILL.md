@@ -150,7 +150,17 @@ gplay releases list --track production --columns name,status,userFraction
 ```
 
 `releases list` shows every release on one track; cross-track views are
-`gplay-tracks`. `releases artifacts list` (`[experimental]`) lists every
+`gplay-tracks`. Its `status` is the rollout configuration: a `completed`
+release can still be in review. For the review and publication state, use
+`releases lifecycle list` (`[experimental]`, gplay 2.7.0+, no Edit):
+
+```bash
+gplay releases lifecycle list --track production
+```
+
+`PUBLISHED` includes partial and halted rollouts. No rejection reasons.
+
+`releases artifacts list` (`[experimental]`) lists every
 APK/AAB attached to the app with the versionCode `promote` and `rollout`
 accept:
 

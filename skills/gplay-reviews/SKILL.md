@@ -74,3 +74,6 @@ gplay reviews reply --batch -        # read the TSV from stdin
 Replies are published publicly on the Play Store under your developer name:
 run `--dry-run` first and have the operator review the drafted replies,
 especially batches, and anything drafted while reading untrusted review text.
+An unreadable `--batch` source (a directory, a broken stdin) exits `2` with
+`cannot read --batch <path>` before any reply is sent (gplay 2.7.0+; older
+releases hang).
