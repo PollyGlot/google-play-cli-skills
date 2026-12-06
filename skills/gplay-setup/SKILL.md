@@ -35,6 +35,12 @@ at the first failing check, so the report says whether the key is bad (exit
 under the same exit code) or valid but not invited on the app (exit `11`, tested only with
 `--package`).
 
+Exit `11` has a second cause: the Google Play Android Developer API is
+disabled on the service account's Cloud project. gplay 2.8.0+ tells them apart:
+that case carries the diagnostic code `API_DISABLED` and says to enable the
+API under APIs & Services in Google Cloud, not to grant access in Play
+Console. Follow the hint the error names.
+
 ## Managing stored accounts
 
 ```bash
