@@ -98,7 +98,7 @@ Replace a flag when rebuilding a command line.
 | 3 | A named safety flag is missing (`--confirm` / `--grant-admin`), re-run with it | yes, with the flag |
 | 4 | Denied by environment policy (`GPLAY_READONLY`), a mutating command was refused | no, change the environment |
 | 10 | Authentication failure | no |
-| 11 | Authorization (403, SA not invited) | no |
+| 11 | Authorization (403: SA not invited, or the API disabled on the Cloud project, code `API_DISABLED`) | no |
 | 20 | Client-side validation (bad AAB, unknown locale, unopenable upload file, …) | no |
 | 30 | API 4xx (not found, conflict, gone, …), or an unreadable 2xx body | no |
 | 40 | API 5xx (upstream unhealthy) | **yes** |

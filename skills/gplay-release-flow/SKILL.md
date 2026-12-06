@@ -37,11 +37,9 @@ gplay releases upload ./app.aab --track production --staged 0.1 --confirm
 gplay releases upload ./app.aab --track production --complete --confirm
 ```
 
-Any string is a valid `--track`, but the track must already exist (see
-*Track must exist first* below). Flags: `gplay releases upload --help`.
+The track must already exist (see *Track must exist first*).
 
-AAB/APK uploads are resumable: a transient interruption resumes instead of
-restarting from zero. Automatic, no flag.
+Uploads resume automatically after a transient interruption.
 
 `upload` also takes a legacy `.apk` (`[experimental]`, same pipeline;
 `--format apk|bundle` overrides an ambiguous extension).
@@ -71,10 +69,32 @@ fails offline with exit `20`, no Edit opened. An unreadable manifest degrades
 to a stderr `NOTE` and the upload proceeds. `--dry-run` reports the result;
 `--mapping` passes unchecked. Same guard on every artifact upload.
 
+On `releases upload` only (gplay 2.8.0+), the preflight also checks Play's
+requirements: a `targetSdkVersion` below the level Play requires today for the
+artifact's form factor warns with `TARGET_SDK_BELOW_REQUIREMENT`, and, when
+the artifact targets API 35+, a 64-bit native library not aligned for 16 KB
+pages (or an AAB built with AGP older than 8.5.1) warns with `NATIVE_LIB_NOT_16KB_ALIGNED`. Both warn on stderr and the upload
+proceeds; `--strict-preflight` refuses instead (exit `20`, before any Edit
+opens). Leave it off for a permanently private
+app (exempt).
+
+### Pick the next free versionCode
+
+```bash
+VERSION_CODE=$(gplay releases version-code next)
+gplay releases version-code next --output json   # nextVersionCode, highestVersionCode, foundIn
+```
+
+`releases version-code next` (`[experimental]`, gplay 2.8.0+) prints the
+highest versionCode across every uploaded bundle and APK and every release on
+every track, halted and closed included, plus one; `1` for an
+app with nothing uploaded. Without `--output` it prints the bare integer, even
+under `CI=true` or a pipe; on failure stdout stays empty and the exit code is
+kept, so the capture fails loudly. A pinned Edit's uploads count.
+
 Name release-notes files in BCP 47 (`en-US.txt`): an underscore form
 (`en_US.txt`) is refused with exit `2` before auth and before the Edit opens,
-every offending file in one error (gplay 2.6.2+; older builds answered `10`
-when no Account was resolved).
+every offending file in one error (gplay 2.6.2+).
 
 ## Promote a build up the ladder (no re-upload)
 
@@ -168,34 +188,11 @@ accept:
 gplay releases artifacts list --format bundle
 ```
 
-## Generated APKs (what Play signs from your AAB)
+## Generated and system APKs
 
-`generated` (`[experimental]`) lists and downloads the APKs Play signs and
-serves from your bundle: verify the signing identity, sideload, archive.
-
-```bash
-gplay releases generated list --version-code 42
-gplay releases generated download <downloadId> --version-code 42 --dest ./universal.apk
-```
-
-Read a fresh Download ID from `list` each time: it changes across
-re-generation. A failed download leaves no partial file.
-
-## System APK variants (device system images)
-
-`system-apks` (`[experimental]`) asks Play to build an APK for an OEM or
-preload system image from an uploaded AAB, then lists, reads and downloads it.
-
-```bash
-gplay releases system-apks create --version-code 42 --abi arm64-v8a --screen-density 480 --locale en-US --dry-run
-gplay releases system-apks list --version-code 42
-gplay releases system-apks view <variantId> --version-code 42
-gplay releases system-apks download <variantId> --version-code 42 --dest ./system.apk
-```
-
-A direct call outside the Edit lifecycle. `create` only adds a variant (no
-`--confirm`), and Play assigns the `variantId` that `view` and `download`
-take: read it from `create` or `list`.
+`releases generated` (the APKs Play signs from your bundle) and
+`releases system-apks` (OEM system images): read
+[play-built-apks.md](play-built-apks.md).
 
 ## Deobfuscation mappings (symbolicate vitals crash stacks)
 
