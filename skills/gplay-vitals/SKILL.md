@@ -1,6 +1,6 @@
 ---
 name: gplay-vitals
-description: "Android vitals with gplay `vitals`: crash/ANR and other rates, error reports, Play-detected anomalies (read-only). Use when checking crash or ANR health after a rollout, investigating a spike, gating CI on vitals, or reading clustered crash issues and stack traces."
+description: "Android vitals with gplay `vitals`: crash/ANR and other rates, a healthy/degraded verdict for the release in rollout, error reports, Play-detected anomalies (read-only). Use when checking crash or ANR health after a rollout, investigating a spike, gating CI on vitals, or reading clustered crash issues and stack traces."
 ---
 
 # gplay vitals (post-launch quality signals)
@@ -116,6 +116,29 @@ unknown, not zero. `--describe` on a preset or `query` returns the set's
 latest available end time instead of a timeline: ask it to know which day the
 window ends on.
 
+## `vitals health`: one verdict for the release in rollout
+
+```bash
+gplay vitals health --track production
+gplay vitals health --track production --crash-threshold 0.5% --anr-threshold 0.3% --min-users 5000
+```
+
+`vitals health` (`[experimental]`, gplay 2.9.0+) judges the release whose
+status is `inProgress` on `--track`: the user-perceived crash rate and ANR rate
+of each of its versionCodes, on the freshest complete DAILY window, each
+versionCode judged on its own (never averaged). Defaults are Play's
+bad-behavior thresholds, 1.09% crash and 0.47% ANR; the flags take a fraction
+(`0.005`) or a percentage (`0.5%`). A rate resting on fewer than `--min-users`
+distinct users (default 1000), or with no row yet, counts as insufficient
+data.
+
+Branch on the exit code, the report is on stdout in all three cases: `0`
+healthy, `70` degraded (any rate over its threshold), `71` insufficient data
+(re-run once Play reports more). No release in progress exits `30`.
+
 ## CI gate
 
-One `jq` line over `--output json` (the API timeline verbatim).
+To gate a pipeline step, branch on `vitals health`'s exit code. To act on the
+verdict (advance, hold or halt a staged rollout), use `gplay releases gate`:
+see `gplay-release-flow`. For a custom rule, one `jq` line over a preset's
+`--output json` (the API timeline verbatim).

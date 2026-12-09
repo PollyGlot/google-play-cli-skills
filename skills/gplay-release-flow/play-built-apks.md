@@ -9,7 +9,10 @@ gplay releases generated download <downloadId> --version-code 42 --dest ./univer
 ```
 
 Read a fresh Download ID from `list` each time: it changes across
-re-generation. A failed download leaves no partial file.
+re-generation. A failed download (404, network error, body cut mid-stream)
+keeps an existing `--dest` byte for byte and removes a file it created (gplay
+2.9.0+; older builds destroyed an existing `--dest`). Same on `system-apks
+download`.
 
 # System APK variants (device system images)
 

@@ -41,6 +41,22 @@ that case carries the diagnostic code `API_DISABLED` and says to enable the
 API under APIs & Services in Google Cloud, not to grant access in Play
 Console. Follow the hint the error names.
 
+## In CI
+
+Pass the key through `GPLAY_SERVICE_ACCOUNT` from a secret; no `auth login`.
+On GitHub Actions, install gplay with the `PollyGlot/setup-gplay@v1` action
+(Linux, macOS and Windows runners, checksum-verified, cached) rather than
+piping the install script into `sh`; pin a release with its `version:` input:
+
+```yaml
+- uses: PollyGlot/setup-gplay@v1
+  with:
+    version: v2.9.0
+- run: gplay auth doctor --package com.example.app
+  env:
+    GPLAY_SERVICE_ACCOUNT: ${{ secrets.GPLAY_SERVICE_ACCOUNT }}
+```
+
 ## Managing stored accounts
 
 ```bash
