@@ -28,6 +28,13 @@ gplay tracks create beta-wear --form-factor wear  # created as wear:beta-wear
 already carries the right prefix is kept; another form factor's prefix exits
 `2`.
 
+A form-factor production track (`wear:production`, `automotive:production`,
+`tv:production`, ...) is production for every release gate since gplay 2.9.0:
+`upload`/`promote` default to a draft there, and live transitions need
+`--confirm` (exit `3` without it). Older builds shipped to it `completed`
+with no `--confirm`. `wear:beta` and other form-factor test tracks are
+unchanged. Details in `gplay-release-flow`.
+
 Creates a closed-testing track; open/internal tracks have no API path (they
 always exist). An upload or promote to a missing custom track fails with exit
 `30`: create it here first (`gplay-release-flow`, trackhint). A re-create

@@ -19,7 +19,7 @@ gplay exit-codes                   # the semantic exit-code table + diagnostic c
 ## Stability: the `[experimental]` banner
 
 gplay is GA. A command whose `--help` opens with `[experimental]` sits outside
-the Public contract (pin an exact release in CI, the banner says so); every
+the Public contract (pin an exact release in CI); every
 other surface holds until a major bump, so CI can pin `v1`
 ([stability](https://gplay.sh/docs/concepts/stability/)).
 
@@ -27,11 +27,10 @@ other surface holds until a major bump, so CI can pin `v1`
 
 Where `--help` documents gplay's own surface, `gplay schema <query>`
 introspects the Google Play APIs offline (no credential, no HTTP):
-methods, REST paths, types, enums. The index is not only Android Publisher:
-it also embeds Play Developer Reporting, Games Management, Games
-Configuration and Custom App Publishing, including methods no gplay command
-calls. Method ids carry their service name, so `gplay schema --list` shows
-what is covered. `[experimental]`; flags in `gplay schema --help`.
+methods, REST paths, types, enums, for Android Publisher and the Reporting,
+Games and Custom App Publishing APIs, methods no gplay command calls
+included. `gplay schema --list` shows what is covered. `[experimental]`;
+flags in `gplay schema --help`.
 
 ```bash
 gplay schema edits.tracks.update    # a method's request/response, one hop deep
@@ -104,7 +103,8 @@ Replace a flag when rebuilding a command line.
 | 40 | API 5xx (upstream unhealthy) | **yes** |
 | 50 | Network only (timeout, DNS, refused) | **yes** |
 | 60 | State conflict (open edit, rate-limited, ambiguous target) | sometimes |
-| 70 | Findings present: a read-only check ran to completion and reported drift (`apps audit`) | n/a, not an error |
+| 70 | Findings present, not an error: a check found drift (`apps audit`) or a degraded release (`vitals health`; `releases gate` halted it) | no |
+| 71 | Insufficient data, not an error: a check had too little data for a verdict and wrote nothing (`vitals health`, `releases gate`) | re-run once more data is reported |
 
 ### Diagnostic codes: discriminate failures that share an exit code
 
@@ -124,9 +124,8 @@ Catalog: `gplay exit-codes`, or `gplay schema --codes --output json` for a
 machine.
 
 A 2xx body gplay cannot decode, or missing a field it needs, is
-`API_ERROR`, exit `30`, not retryable (gplay 2.6.1+): a retry gets the same
-body. A failure before sending is exit `20` (upload file) or `1` (request
-not buildable), never `50`.
+`API_ERROR`, exit `30`, not retryable. A failure before sending is exit `20`
+(upload file) or `1` (request not buildable), never `50`.
 
 ## Safety: `--dry-run` everywhere, `--confirm` for live writes
 
@@ -147,9 +146,8 @@ not buildable), never `50`.
   agent deployments that must only read. Because the safety flags above are
   *advisory*, an agent holding the credential can pass them itself; set this in
   the environment and the kernel refuses **every mutating command** before
-  credential resolution and before any network call, regardless of flags, while
-  read commands, `--dry-run` previews and `releases --plan` keep working. Its
-  refusal exits `4`.
+  any network call, regardless of flags, while read commands, `--dry-run`
+  previews and `releases --plan` keep working. Its refusal exits `4`.
 
 ## The Edit lifecycle: implicit by default, explicit when you batch
 
