@@ -29,6 +29,9 @@ Pick `--revoke` before running: it is the only choice the command leaves to
 you (money back and access kept, or money back and entitlement revoked, a
 subscription's future billing stopping too). One order per call.
 
+A refund that fails with `WRITE_OUTCOME_UNKNOWN` may have gone through: run
+`gplay orders view <orderId>` before any second attempt.
+
 ## Voided purchases: `orders voided list` (reconciliation feed)
 
 ```bash

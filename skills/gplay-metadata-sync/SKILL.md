@@ -30,7 +30,8 @@ its path, so delete the file.
 - **`metadata pull`** copies the live Listings into the tree; additive, so
   `pull` then `apply` is a no-op.
 - **`metadata validate`** lints the tree offline (no auth, no network); any
-  violation exits `20`, so it fits a pre-commit hook or CI gate.
+  violation exits `20`, so it fits a pre-commit hook or CI gate. A tree with no
+  locale to check exits `0` with a stderr warning: a wrong `--dir` looks green.
 - **`metadata apply`** reconciles disk → Play, additive by default; `--prune`
   is the destructive opt-in (read `apply --help` before using it).
 - **`metadata list`** summarizes what is live on Play, per locale.
@@ -59,7 +60,10 @@ tree, or a pre-placed link where `pull` will write, is refused with exit `2`
 itself a symlink is followed when it stays inside the tree and refused
 otherwise, never skipped, so `--prune` no longer plans its Listing for
 deletion; a dangling locale link is an error. Locale names
-are checked in BCP 47 (`en-US`, not `en_US`) before an Edit opens. Monorepos
+are checked in BCP 47 (`en-US`, not `en_US`) before an Edit opens. gplay 2.9.1+
+accepts the 86 locales Google lists without a flag, and warns on eight codes
+off that list (`he-IL`, `nb-NO`, `gu-IN`, `de-AT`, ...), naming the listed
+equivalent when there is one (`iw-IL`, `no-NO`, `gu`): rename the directory. Monorepos
 that share translations or assets through symlinks can set
 `GPLAY_ALLOW_EXTERNAL_SYMLINKS=1`: symlink egress is then followed, one `NOTE`
 per outbound path on stderr, while a `..` escape and any path derived from API
@@ -88,5 +92,9 @@ gplay metadata images apply --dir ./metadata --confirm    # publishes, live imme
   images (destructive, `--confirm`); `--locale`/`--type` scope the run.
   `--ai-generated` (`[experimental]`) attests the uploaded images are AI
   generated, `--ai-generated=false` that they are not; unset sends nothing.
+- Reordering a gallery deletes and re-uploads it. When Play also holds images
+  absent from disk, `apply` without `--prune` leaves the order as it is and
+  reports the slot as `outOfOrder` (`summary.outOfOrder`, gplay 2.9.1+; older
+  builds say `unchanged`).
 - The CI gate is `jq -e '.summary.upload + .summary.delete + .summary.reorder
   > 0'` over `apply --dry-run --output json` (`{package, slots[], summary}`).

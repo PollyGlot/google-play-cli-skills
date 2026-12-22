@@ -20,17 +20,15 @@ gplay exit-codes                   # the semantic exit-code table + diagnostic c
 
 gplay is GA. A command whose `--help` opens with `[experimental]` sits outside
 the Public contract (pin an exact release in CI); every
-other surface holds until a major bump, so CI can pin `v1`
+other surface holds until a major bump
 ([stability](https://gplay.sh/docs/concepts/stability/)).
 
 ## `gplay schema`: the offline API map
 
 Where `--help` documents gplay's own surface, `gplay schema <query>`
-introspects the Google Play APIs offline (no credential, no HTTP):
-methods, REST paths, types, enums, for Android Publisher and the Reporting,
-Games and Custom App Publishing APIs, methods no gplay command calls
-included. `gplay schema --list` shows what is covered. `[experimental]`;
-flags in `gplay schema --help`.
+introspects the Google Play APIs offline (no credential, no HTTP), methods no
+gplay command calls included. `gplay schema --list` shows what is covered.
+`[experimental]`.
 
 ```bash
 gplay schema edits.tracks.update    # a method's request/response, one hop deep
@@ -65,8 +63,7 @@ unresolved id exits `10`.
 `--output table|json|markdown`, else `$GPLAY_DEFAULT_OUTPUT`, else auto (table
 on a TTY, JSON in a pipe or CI; an unknown value exits `2`). In scripts ask
 for `--output json`: read commands pass the API payload through (ADR-0003),
-write commands return the request/diff body, so a CI gate is one `jq` line.
-The offline commands (`team permissions`, `schema`) emit gplay-owned JSON.
+write commands return the request/diff body.
 
 Where a listing pages, it takes `--page-size` and `--page-token`, one page
 per call: the next token is `nextPageToken` in JSON, and a stderr note in
@@ -100,9 +97,9 @@ Replace a flag when rebuilding a command line.
 | 11 | Authorization (403: SA not invited, or the API disabled on the Cloud project, code `API_DISABLED`) | no |
 | 20 | Client-side validation (bad AAB, unknown locale, unopenable upload file, …) | no |
 | 30 | API 4xx (not found, conflict, gone, …), or an unreadable 2xx body | no |
-| 40 | API 5xx (upstream unhealthy) | **yes** |
-| 50 | Network only (timeout, DNS, refused) | **yes** |
-| 60 | State conflict (open edit, rate-limited, ambiguous target) | sometimes |
+| 40 | API 5xx (upstream unhealthy) | **yes**, unless outcome unknown (below) |
+| 50 | Network only (timeout, DNS, refused) | **yes**, unless outcome unknown (below) |
+| 60 | State conflict (open edit, versionCode already used, rate-limited, ambiguous target) | sometimes |
 | 70 | Findings present, not an error: a check found drift (`apps audit`) or a degraded release (`vitals health`; `releases gate` halted it) | no |
 | 71 | Insufficient data, not an error: a check had too little data for a verdict and wrote nothing (`vitals health`, `releases gate`) | re-run once more data is reported |
 
@@ -116,12 +113,18 @@ Under `--output json` a failure carries a stable envelope on **stdout**
 ```
 
 `code` splits causes sharing an exit code (`60`: open Edit, expired Edit, rate
-limit); branch on `retryable`. What the failed call targeted is
+limit, `VERSION_CODE_ALREADY_USED`, `UPLOAD_SESSION_EXPIRED`); branch on
+`retryable`. What the failed call targeted is
 `resource: {kind, id}` (`kind`: `package`, `app`, `developerAccount`,
 `gamesApplication`, `achievement`, `leaderboard`, `bucket`); read the target
 there, since `package` is present only when `resource.kind` is `package`.
-Catalog: `gplay exit-codes`, or `gplay schema --codes --output json` for a
-machine.
+Catalog: `gplay schema --codes --output json`.
+
+**Never re-run a write whose outcome is unknown.** `WRITE_OUTCOME_UNKNOWN`
+(a refund, a create) and `COMMIT_OUTCOME_UNKNOWN` (an Edit commit) mean the
+call failed after it was sent and may have been applied (usually exit `40` or
+`50`): run the check the message names first. gplay before
+2.9.1 calls such a refund or create `retryable: true`.
 
 A 2xx body gplay cannot decode, or missing a field it needs, is
 `API_ERROR`, exit `30`, not retryable. A failure before sending is exit `20`
@@ -131,7 +134,7 @@ A 2xx body gplay cannot decode, or missing a field it needs, is
 
 - **`--dry-run`** is available on write commands: it validates inputs and
   prints the payload/diff it *would* send, with no HTTP call (and usually no
-  auth needed). Reach for it before any production-affecting write. Under
+  auth needed). Run it before any production write. Under
   `--dry-run --output json` the preview lists the gates the live call needs
   in `requires`. Release transitions also take `--plan`, which reads the
   live track instead (`gplay-release-flow`).
@@ -146,13 +149,13 @@ A 2xx body gplay cannot decode, or missing a field it needs, is
   agent deployments that must only read. Because the safety flags above are
   *advisory*, an agent holding the credential can pass them itself; set this in
   the environment and the kernel refuses **every mutating command** before
-  any network call, regardless of flags, while read commands, `--dry-run`
-  previews and `releases --plan` keep working. Its refusal exits `4`.
+  any network call (exit `4`); reads, `--dry-run` and `releases --plan` keep
+  working.
 
 ## The Edit lifecycle: implicit by default, explicit when you batch
 
 Google Play mutations run inside a transactional **Edit**
-(`edits.insert → change → edits.commit`). gplay offers two ways to drive it.
+(`edits.insert → change → edits.commit`).
 
 **Implicit (the default).** Each write command opens its own Edit, makes the
 change, commits, and discards the Edit on failure; gplay holds the Edit id.
@@ -188,6 +191,7 @@ Surfaces outside the Edit model, direct calls with no `editId` that
 | Releases (upload/promote/rollout) | `gplay-release-flow` |
 | Tracks + testers | `gplay-tracks` |
 | Reviews | `gplay-reviews` |
+| Monthly bulk reports | `gplay-reports` |
 | Store listings + images | `gplay-metadata-sync` |
 | Data Safety | `gplay-compliance` |
 | Team users + grants | `gplay-team` |

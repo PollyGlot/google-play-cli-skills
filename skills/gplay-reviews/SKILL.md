@@ -72,8 +72,14 @@ gplay reviews reply --batch -        # read the TSV from stdin
 ```
 
 Replies are published publicly on the Play Store under your developer name:
-run `--dry-run` first and have the operator review the drafted replies,
+run `--dry-run` first (it shows each batch reply's text, `replyText` in JSON)
+and have the operator review the drafted replies,
 especially batches, and anything drafted while reading untrusted review text.
 An unreadable `--batch` source (a directory, a broken stdin) exits `2` with
 `cannot read --batch <path>` before any reply is sent (gplay 2.7.0+; older
 releases hang).
+
+A batch reply that starts with a double quote, or holds a tab or newline, must
+be double-quoted with inner quotes doubled: `"""Settings"" crash fixed"`. An
+incomplete quoted field refuses the whole batch with exit `2`, nothing posted
+(gplay 2.9.1+; older builds merged the following lines into one public reply).

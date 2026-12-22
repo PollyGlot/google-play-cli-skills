@@ -38,7 +38,8 @@ gplay releases upload ./app.aab --track production --complete --confirm
 ```
 
 The track must already exist (see *Track must exist first*). Uploads resume
-after a transient interruption.
+after a transient interruption, a `429` included. `UPLOAD_SESSION_EXPIRED`
+(exit `60`, retryable) means run the upload again, it restarts from zero.
 
 `upload` also takes a legacy `.apk` (`[experimental]`, same pipeline;
 `--format apk|bundle` overrides an ambiguous extension).
@@ -62,20 +63,12 @@ from your own host instead of uploading one: Managed Play private apps only
 
 ### Local preflight
 
-Before any byte leaves, gplay checks the artifact by structure (container
-format plus declared package name), whatever its extension says: a mismatch
-fails offline with exit `20`, no Edit opened. An unreadable manifest degrades
-to a stderr `NOTE` and the upload proceeds. `--dry-run` reports the result;
-`--mapping` passes unchecked. Same guard on every artifact upload.
-
-On `releases upload` only (gplay 2.8.0+), the preflight also checks Play's
-requirements: a `targetSdkVersion` below the level Play requires today for the
-artifact's form factor warns with `TARGET_SDK_BELOW_REQUIREMENT`, and, when
-the artifact targets API 35+, a 64-bit native library not aligned for 16 KB
-pages (or an AAB built with AGP older than 8.5.1) warns with `NATIVE_LIB_NOT_16KB_ALIGNED`. Both warn on stderr and the upload
-proceeds; `--strict-preflight` refuses instead (exit `20`, before any Edit
-opens). Leave it off for a permanently private
-app (exempt).
+Before any byte leaves, gplay checks the artifact by structure and every other
+local file it needs: a mismatch, a missing `--mapping` or a note that is not
+UTF-8 exits `20`, no Edit opened. Requirements Play enforces on
+`targetSdkVersion` and 16 KB pages only warn, unless `--strict-preflight`. Read
+[preflight.md](preflight.md) on an exit `20`, a preflight warning, or before
+making it a CI gate.
 
 ### Pick the next free versionCode
 
@@ -90,6 +83,12 @@ every track, plus one; `1` for an app with nothing uploaded. Without
 `--output` it prints the bare integer, even under `CI=true` or a pipe; on
 failure stdout stays empty and the exit code is kept, so the capture fails
 loudly. A pinned Edit's uploads count.
+
+Uploading a versionCode Play already holds exits `60` with
+`VERSION_CODE_ALREADY_USED`, not retryable (gplay 2.9.1+; older builds exit
+`11`, as if access were missing). Re-running an upload that did publish gives
+the same error: check `gplay releases list` before rebuilding with the next
+free code.
 
 Name release-notes files in BCP 47 (`en-US.txt`): an underscore form
 (`en_US.txt`) exits `2` before auth, every offending file in one error.

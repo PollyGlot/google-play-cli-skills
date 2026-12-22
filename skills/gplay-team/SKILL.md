@@ -40,6 +40,13 @@ re-run, pass `--if-exists skip` (leave the member as is) or `--if-exists
 update` (converge: replaces the whole permission set, like `set`), both
 `[experimental]`. The `--grant-admin` gate still applies first.
 
+### An access review can be partial
+
+Google omits some permissions of the account owner, or of someone with access
+to apps the service account cannot manage. gplay 2.9.1+ names those members:
+`PARTIAL` in `users list`/`view`, a stderr `NOTE:` plus `partialUsers` in the
+JSON of `grants list`. Report them as unverified, never as "no access".
+
 ## Per-app access grants
 
 ```bash

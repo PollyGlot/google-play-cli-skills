@@ -50,7 +50,7 @@ declared catalog**: a live subscription, product or offer with no file is a
 
 | Situation | Gate | Exit without it |
 |---|---|---|
-| Plan contains any delete (product, base plan or offer) | `--confirm` | `3` |
+| Plan contains any delete (product, base plan, purchase option or offer) | `--confirm` | `3` |
 | `iap apply` cancels a pre-order offer (irreversible) | `--confirm` | `3` |
 | `iap apply` promotes a live legacy product to v2 | `--migrate` | `3` |
 | `subscriptions prices migrate` (reprices live subscribers) | `--confirm` | `3` |
@@ -79,6 +79,10 @@ gplay subscriptions apply --latency-tolerance tolerant  # large catalog (iap app
   `basePlans[].offers`, a **file construct the API resource does not carry**.
   `apply` splits them back out and reconciles them through the offers
   endpoints under the key `productId/basePlanId/offerId`.
+- **Offer dates are reconciled** (gplay 2.9.1+; older builds ignored them):
+  `startTime`/`endTime` missing from the file are removed from the live offer,
+  with a stderr warning in `--dry-run` too. `pull` first when a date may have
+  been set in Play Console.
 - **`state:`** (`ACTIVE`/`INACTIVE`, omit to leave it unmanaged) reconciles
   via `:activate`/`:deactivate`. `DRAFT` from anything, or `INACTIVE` from
   `DRAFT`, is a usage error naming the transition.
@@ -136,6 +140,10 @@ v2 only and print a stderr `NOTE` saying so. `apply` then refuses (exit `2`)
 while `--dir` still holds a legacy (`sku`) file: run `iap pull` to rewrite it
 as v2, after committing or setting aside local edits, since `pull` mirrors
 the live catalog.
+
+**Dropping a purchase option from a file removes it**, and renaming one counts
+as a removal: the plan lists it as a delete and needs `--confirm` (gplay
+2.9.1+; older builds sent it at once).
 
 **Purchase options and offers carry `state` too**, same stance as
 subscriptions; `CANCELLED` (pre-order offer) is the one-way case gated in
