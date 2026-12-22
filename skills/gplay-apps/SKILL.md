@@ -50,4 +50,5 @@ gplay apps audit --skip-check locale-drift --output json
 ```
 
 Exit `70` means findings (a gate, not a failure); read the report's `ran` key
-before trusting an empty `findings`.
+before trusting an empty `findings`. An empty package argument (an unset CI
+variable) exits `2` (gplay 2.9.1+).

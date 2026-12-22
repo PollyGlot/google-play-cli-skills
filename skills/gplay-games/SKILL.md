@@ -61,6 +61,9 @@ gplay games achievements set <id> --file ach.json
 
 ## Safety
 
+A `create` that fails with `WRITE_OUTCOME_UNKNOWN` may have landed: `list`
+before re-running, or it creates a duplicate.
+
 `create`/`set` are routine draft writes (`--dry-run` previews the request
 body). `remove` is irreversible and sits on the `--confirm` tier:
 

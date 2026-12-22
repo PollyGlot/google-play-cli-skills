@@ -9,8 +9,9 @@ Covers the `auth` namespace. Shared conventions are in `gplay-cli-usage`.
 
 ## The credential
 
-gplay authenticates as a **Google Cloud service account** with the
-*Android Publisher* role, invited to your Play Console. Supply its JSON key
+gplay authenticates as a **Google Cloud service account**, invited by its
+email in Play Console under **Users and permissions** (the old Setup → API
+access page no longer grants access). Supply its JSON key
 via `gplay auth login` (a stored Account in the OS keystore, with a file
 fallback in CI containers), `GPLAY_SERVICE_ACCOUNT`, or `--service-account`;
 precedence in `gplay-cli-usage`.
@@ -30,10 +31,19 @@ gplay auth doctor --package com.example.app
 ```
 
 `auth doctor` is the first move when an authenticated command fails: it stops
-at the first failing check, so the report says whether the key is bad (exit
-`10`; an unreachable token endpoint says "network failure, not a key problem"
-under the same exit code) or valid but not invited on the app (exit `11`, tested only with
-`--package`).
+at the first failing check, and the exit code says what failed (gplay 2.9.1+):
+
+| Exit | Meaning |
+|---|---|
+| `10` | the credential is refused or unreadable |
+| `11` | the key is valid but not invited on the app (tested only with `--package`) |
+| `40` / `50` / `60` | Google 5xx / network failure or timeout / rate limit: says nothing about the key, retry (`--retry`, `--timeout`) |
+
+Older builds exit `10` for a network failure too.
+
+A private key cut short, as a badly pasted CI secret often is, exits `10` on
+every command before any request (gplay 2.9.1+; older builds report a retryable
+`50`). Copy the whole JSON file into the secret again.
 
 Exit `11` has a second cause: the Google Play Android Developer API is
 disabled on the service account's Cloud project. gplay 2.8.0+ tells them apart:
@@ -51,7 +61,7 @@ piping the install script into `sh`; pin a release with its `version:` input:
 ```yaml
 - uses: PollyGlot/setup-gplay@v1
   with:
-    version: v2.9.0
+    version: v2.9.1
 - run: gplay auth doctor --package com.example.app
   env:
     GPLAY_SERVICE_ACCOUNT: ${{ secrets.GPLAY_SERVICE_ACCOUNT }}

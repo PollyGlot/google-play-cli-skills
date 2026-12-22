@@ -33,12 +33,18 @@ gplay releases gate --track production --steps 1,5,20,50,100 --confirm --output 
   (refused under `--dry-run` too: commit or discard it first), or the release
   changed between verdict and write (re-run). Exit `2`: `--steps` missing,
   not increasing, or outside `(0, 100]`.
+- A halt that fails exits with the code of its failure (`40` on a 5xx), not
+  `70`, and the degraded release may still be served. `gate.json` then carries
+  the verdict, `error` and `haltState` (gplay 2.9.1+): `not_applied` means
+  the halt was not written (re-run, or `gplay releases halt`), `unknown` that it
+  may be live (check `gplay releases list` first). Test `haltState` before the
+  exit code in CI.
 - After a halt (`70`) and a fix, resume with the versionCode from
   `.health.release.versionCodes` in `gate.json`; the next run picks the
   release up from its fraction:
   `gplay releases resume --track production --version-code <code> --confirm`.
 
 `gate.json` carries `decision` (`action`, `fromUserFraction`,
-`toUserFraction`, `reason`), `health` (the full `vitals health` report) and
-`result` (the release as written). A ready-made GitHub Actions workflow is
+`toUserFraction`, `reason`), `health` (the full `vitals health` report),
+`result` (the release as written) and, on a live halt, `haltState`. A ready-made GitHub Actions workflow is
 at https://gplay.sh/docs/guides/vitals-gated-rollout/.

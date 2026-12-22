@@ -26,7 +26,8 @@ gplay customapps create ./app-release.aab \
 
 Irreversible (the API has no delete and no read): `--confirm` gated,
 rehearse with `--dry-run` first. Capture `packageName` from `--output json`:
-there is no read endpoint to look it up later.
+there is no read endpoint to look it up later. On `WRITE_OUTCOME_UNKNOWN`,
+check the Play Console before re-running: a second run can create the app twice.
 
 A private app that serves its APK from the organisation's own host ships
 through `gplay releases upload --externally-hosted <file.json>`
